@@ -1,293 +1,175 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-  <base target="center">
-  <style type="text/css" nonce="">
-    .spinner {
-      border: 8px solid rgba(0, 0, 0, 0.1);
-      border-top: 8px solid #3498db;
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      animation: spin 1s linear infinite;
-      display: none;
-      margin: 20px auto;
-    }
-
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-
-    body {
-      background: linear-gradient(to top right, #b3afff, #45d9f7);
-      text-align: center;
-      font-size: 1em;
-      margin: 0;
-      padding: 10px;
-    }
-
-    form {
-      width: 90%;
-      max-width: 1000px;
-      margin: auto;
-      border-radius: 20px;
-      padding: 20px;
-      margin-top: 20px;
-      background-color: #fff5;
-      box-shadow: 0 .08rem #0005;
-    }
-
-    div2 {
-      background-color: lightgrey;
-      width: 200px;
-      border: 1px solid black;
-      padding: 3px;
-    }
-
-    div3 {
-      font-size: 4em;
-    }
-
-    #submitOut {
-      display: inline-block;
-      border-radius: 5px;
-      border: 1px solid #9900ff;
-      cursor: pointer;
-      font-size: 300%;
-      font-weight: bold;
-      margin: 10px;
-      padding: 5px 10px;
-      width: 35%;
-      height: 40%;
-      transition: all 0.3s ease;
-    }
-
-    #submitOut:hover:not(:disabled) {
-      background-color: #9900ff;
-      color: white;
-    }
-
-    #submitOut:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    #sheets-viewport {
-      float: center;
-      width: 80%;
-      border-radius: 15px;
-    }
-
-    .searchable-dropdown {
-      position: relative;
-      display: inline-block;
-      width: 60%;
-    }
-
-    .search-input {
-      width: 100%;
-      padding: 10px;
-      font-size: 250%;
-      text-align: center;
-      border: 2px solid #ccc;
-      border-radius: 5px;
-      box-sizing: border-box;
-      transition: border-color 0.3s ease;
-    }
-
-    .search-input:focus {
-      border-color: #3498db;
-      outline: none;
-    }
-
-    .dropdown-options {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      background: white;
-      border: 2px solid #ccc;
-      border-top: none;
-      border-radius: 0 0 5px 5px;
-      max-height: 200px;
-      overflow-y: auto;
-      z-index: 1000;
-      display: none;
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    }
-
-    .dropdown-option {
-      padding: 15px;
-      font-size: 150%;
-      cursor: pointer;
-      border-bottom: 1px solid #eee;
-      text-align: center;
-      transition: background-color 0.2s ease;
-    }
-
-    .dropdown-option:hover {
-      background-color: #f0f0f0;
-    }
-
-    .dropdown-option:last-child {
-      border-bottom: none;
-    }
-
-    .dropdown-option.selected {
-      background-color: #3498db;
-      color: white;
-    }
-
-    .dropdown-option.more-indicator {
-      background-color: #f5f5f5;
-      font-style: italic;
-      cursor: default;
-    }
-
-    .dropdown-option.more-indicator:hover {
-      background-color: #f5f5f5;
-    }
-
-    #camera {
-      border-radius: 10px;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      display: block;
-      margin: 0 auto;
-      max-width: 100%;
-    }
-
-    #cameraContainer {
-      text-align: center;
-      width: 100%;
-    }
-
-    .radio-group {
-      margin: 20px 0;
-    }
-
-    .radio-group input[type="radio"] {
-      transform: scale(1.5);
-      margin: 0 10px;
-    }
-
-    .radio-group label {
-      font-size: 250%;
-      margin: 0 20px;
-      cursor: pointer;
-    }
-
-    .message {
-      border-radius: 5px;
-      padding: 10px;
-      margin: 10px 0;
-      font-weight: bold;
-      min-height: 20px;
-    }
-
-    .error-message {
-      color: #d32f2f;
-      background-color: #ffebee;
-      border: 1px solid #ffcdd2;
-    }
-
-    .success-message {
-      color: #388e3c;
-      background-color: #e8f5e8;
-      border: 1px solid #c8e6c9;
-    }
-
-    .loading {
-      opacity: 0.7;
-      pointer-events: none;
-    }
-
-    /* Accuracy indicator badge */
-    #accuracyBadge {
-      display: inline-block;
-      font-size: 13px;
-      padding: 3px 10px;
-      border-radius: 12px;
-      margin: 6px 0;
-      font-weight: 600;
-    }
-
-    @media only screen and (max-width: 620px) {
-      .menu, .main, .right { width: 100%; }
-      div3 { font-size: 2.5em; }
-      #submitOut { font-size: 200%; width: 80%; }
-      .search-input { font-size: 180%; }
-      .dropdown-option { font-size: 120%; padding: 12px; }
-      .radio-group label { font-size: 180%; margin: 0 10px; }
-      #camera { width: 100%; max-width: 360px; height: auto; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>Mumbai Attendance</title>
+<style>
+  :root {
+    --bg: #eef1f8; --card: #fff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --accent: #4f46e5; --accent-dark: #4338ca; --green: #16a34a; --red: #dc2626; --amber: #d97706;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px; line-height: 1.4;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .top {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff;
+    padding: calc(18px + env(safe-area-inset-top)) 20px 56px; text-align: center;
+  }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+  .top .sub { opacity: .85; font-size: 14px; margin-top: 2px; }
+  .clock { font-size: 44px; font-weight: 700; margin-top: 10px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  #date { opacity: .9; font-size: 14px; margin-top: 4px; }
+  main { max-width: 480px; margin: -36px auto 0; padding: 0 14px; }
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 16px;
+    margin-bottom: 12px; box-shadow: 0 2px 10px rgba(15,23,42,.07);
+  }
+  .step { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; margin-bottom: 10px; }
+  .step b {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex: none;
+  }
+  #accuracyBadge {
+    display: none; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    margin: 0 auto 10px; text-align: center;
+  }
+  .badge-wrap { text-align: center; }
+  #connectionStatus {
+    display: none; padding: 10px 14px; border-radius: 12px; background: #fff7ed;
+    font-size: 14px; font-weight: 600; margin-bottom: 12px; text-align: center;
+  }
+  /* name search */
+  .searchable-dropdown { position: relative; }
+  .search-input {
+    width: 100%; height: 52px; border: 2px solid var(--line); border-radius: 14px;
+    padding: 0 14px; font-size: 17px; background: #f8fafc; color: var(--text); outline: none;
+    -webkit-appearance: none; appearance: none;
+  }
+  .search-input:focus { border-color: var(--accent); background: #fff; }
+  .dropdown-options {
+    display: none; position: absolute; left: 0; right: 0; top: 58px; z-index: 30;
+    background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(15,23,42,.2);
+    max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line);
+  }
+  .dropdown-option { padding: 15px 16px; font-size: 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .dropdown-option:last-child { border-bottom: 0; }
+  .dropdown-option:active, .dropdown-option.selected { background: #eef2ff; }
+  .more-indicator { color: var(--muted); font-size: 14px; cursor: default; }
+  /* camera */
+  .cam {
+    position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 56vh; margin: 0 auto;
+    border-radius: 16px; overflow: hidden; background: #0f172a;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #camera { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .cam .ph { position: absolute; color: #94a3b8; font-size: 14px; text-align: center; padding: 20px; }
+  #cameraError { display: none; color: var(--red); font-size: 14px; font-weight: 600; margin-top: 10px; text-align: center; }
+  /* check in / out */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label {
+    display: flex; align-items: center; justify-content: center; height: 58px; border-radius: 14px;
+    border: 2px solid var(--line); background: #f8fafc; font-weight: 700; font-size: 17px; color: var(--muted);
+  }
+  .seg input:checked + label { color: #fff; }
+  #checkin:checked + label { background: var(--green); border-color: var(--green); }
+  #checkout:checked + label { background: var(--red); border-color: var(--red); }
+  .seg input:focus-visible + label { outline: 3px solid #c7d2fe; }
+  /* messages */
+  .message { display: none; padding: 14px 16px; border-radius: 14px; font-weight: 600; font-size: 15px; margin-bottom: 12px; text-align: center; }
+  .error-message { background: #fee2e2; color: #991b1b; }
+  .success-message { background: #dcfce7; color: #166534; }
+  /* sticky submit */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(255,255,255,.95); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
+  }
+  #submitOut {
+    display: block; width: 100%; max-width: 480px; margin: 0 auto; height: 56px; border: 0; border-radius: 16px;
+    background: var(--accent); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+  }
+  #submitOut:active { background: var(--accent-dark); }
+  #submitOut:disabled { background: #a5b4fc; }
+  .spinner {
+    display: none; position: fixed; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; z-index: 50;
+    border: 5px solid rgba(255,255,255,.5); border-top-color: var(--accent); border-radius: 50%;
+    background: rgba(255,255,255,.85); box-shadow: 0 0 0 9999px rgba(15,23,42,.25);
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  form.loading .card { opacity: .7; pointer-events: none; }
+  .foot { text-align: center; color: var(--muted); font-size: 13px; padding: 6px 0 12px; }
+  .foot a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .foot img { width: 22px; height: 22px; }
+  @media (min-width: 600px) { .top { padding-bottom: 64px; } .clock { font-size: 52px; } }
+</style>
 </head>
-
 <body onload="initializeApp()">
-  <div style="text-align:center">
-    <div id="sheets-viewport" class="web-app" style="width:100%;">
-      <h1>Attendance Form</h1>
-      <div3 id="date"></div3><br>
-      <div3 id="time"></div3>
-      <br>
-      <div class="spinner" id="loadingSpinner"></div>
+  <header class="top">
+    <h1>Mumbai Attendance</h1>
+    <div class="sub">Plusch Living</div>
+    <div class="clock" id="time"></div>
+    <div id="date"></div>
+  </header>
 
-      <!-- FIX: connection status now also shows GPS accuracy level -->
-      <div id="connectionStatus" style="display:none; color: orange; font-size: 120%; margin: 10px;">
-        Getting location...
-      </div>
-      <div id="accuracyBadge" style="display:none;"></div>
+  <main>
+    <div class="spinner" id="loadingSpinner"></div>
+    <div id="connectionStatus">Getting location...</div>
+    <div class="badge-wrap"><div id="accuracyBadge"></div></div>
 
-      <form id="myForm" onsubmit="processForm(); return false;">
-        <br><br><br><br>
-        <label for="nameSearch" style="text-align: center; font-size: 150%; width: 60%; height: 30%">Select Employee Name:</label><br>
-
+    <form id="myForm" onsubmit="processForm(); return false;" autocomplete="off">
+      <div class="card">
+        <div class="step"><b>1</b>Your name</div>
         <div class="searchable-dropdown">
-          <input type="text" id="nameSearch" class="search-input" placeholder="Type to search or click to select..." autocomplete="off">
+          <input type="text" id="nameSearch" class="search-input" placeholder="Tap to search or select" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
           <div id="dropdownOptions" class="dropdown-options"></div>
           <input type="hidden" id="name" name="name" value="starter">
         </div>
+      </div>
 
-        <br><br><br>
-        <div id="cameraContainer">
-          <video id="camera" width="480" height="640" style="display: none;"></video>
-          <div id="cameraError" style="display: none; color: red; font-size: 150%; margin: 20px;">
-            Camera access denied or unavailable. Please enable camera access and reload the page.
-          </div>
+      <div class="card">
+        <div class="step"><b>2</b>Selfie</div>
+        <div class="cam" id="cameraContainer">
+          <span class="ph">Starting camera…</span>
+          <video id="camera" autoplay playsinline muted style="display:none"></video>
         </div>
-        <br>
-        <!-- FIX: canvas dimensions are set dynamically at snapshot time to match
-                  actual video resolution — no longer hardcoded to 480x640 -->
-        <canvas id="canvas" style="display: none;"></canvas>
-        <br><br><br>
+        <div id="cameraError">Camera access denied or unavailable. Please allow camera access and reload the page.</div>
+        <canvas id="canvas" style="display:none"></canvas>
+      </div>
 
-        <div class="radio-group">
-          <label for="type" style="text-align: center; font-size: 150%; width: 60%; height: 30%">Check-In / Check-Out:</label>
-          <br><br>
+      <div class="card">
+        <div class="step"><b>3</b>Check-In or Check-Out</div>
+        <div class="seg radio-group">
           <input type="radio" id="checkin" name="type" value="Check-In">
           <label for="checkin">Check-In</label>
           <input type="radio" id="checkout" name="type" value="Check-Out">
           <label for="checkout">Check-Out</label>
         </div>
+      </div>
 
-        <input type="hidden" id="latitude" name="latitude">
-        <input type="hidden" id="longitude" name="longitude">
-        <!-- FIX: stores GPS accuracy so processForm() can validate it before submitting -->
-        <input type="hidden" id="locationAccuracy" name="locationAccuracy">
-        <input type="hidden" id="imageData" name="imageData">
-        <br><br><br><br>
-        <input type="submit" value="Submit" id="submitOut">
-        <br><br>
-        <div class="message error-message" id="error" style="display: none;"></div>
-        <div class="message success-message" id="success" style="display: none;"></div>
-      </form><br>
-      <p><a href="https://www.4bytesolutions.com"><img src="https://4bytesolutions.com/wp-content/uploads/2023/12/cropped-4bsre-removebg-preview-87x87.png" alt="4Byte Solutions" id="logoimg" width="30px"></a>Powered by 4 Byte Solutions</p>
-    </div>
-  </div>
+      <input type="hidden" id="latitude" name="latitude">
+      <input type="hidden" id="longitude" name="longitude">
+      <input type="hidden" id="locationAccuracy" name="locationAccuracy">
+      <input type="hidden" id="imageData" name="imageData">
+
+      <div class="message error-message" id="error"></div>
+      <div class="message success-message" id="success"></div>
+
+      <div class="bar"><input type="submit" value="Submit" id="submitOut"></div>
+    </form>
+
+    <div class="foot"><a href="https://www.4bytesolutions.com"><img src="https://4bytesolutions.com/wp-content/uploads/2025/09/cropped-cropped-4byte_solutions_logo_updated-removebg-preview-180x180.png" alt="4Byte Solutions">Powered by 4 Byte Solutions</a></div>
+  </main>
 
   <script>
   // ---- Apps Script JSON API (Api.js doPost) ----
@@ -405,20 +287,20 @@
       .then(function(stream) {
         cameraStream = stream;
         video.srcObject = stream;
-        video.style.display = 'block';
+        video.style.display = 'block'; var ph = document.querySelector('#cameraContainer .ph'); if (ph) ph.style.display = 'none';
         video.play();
         cameraError.style.display = 'none';
       })
       .catch(function(error) {
         console.error('Camera error:', error);
         cameraError.style.display = 'block';
-        video.style.display = 'none';
+        video.style.display = 'none'; var ph0 = document.querySelector('#cameraContainer .ph'); if (ph0) ph0.textContent = 'Camera unavailable';
         if (error.name === 'OverconstrainedError') {
           navigator.mediaDevices.getUserMedia({ video: true })
             .then(function(stream) {
               cameraStream = stream;
               video.srcObject = stream;
-              video.style.display = 'block';
+              video.style.display = 'block'; var ph = document.querySelector('#cameraContainer .ph'); if (ph) ph.style.display = 'none';
               video.play();
               cameraError.style.display = 'none';
             })
@@ -859,5 +741,4 @@
     });
   </script>
 </body>
-
 </html>

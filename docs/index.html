@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <base target="center">
+  <style type="text/css" nonce="">
+    .spinner {
+      border: 8px solid rgba(0, 0, 0, 0.1);
+      border-top: 8px solid #3498db;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      display: none;
+      margin: 20px auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    body {
+      background: linear-gradient(to top right, #b3afff, #45d9f7);
+      text-align: center;
+      font-size: 1em;
+      margin: 0;
+      padding: 10px;
+    }
+
+    form {
+      width: 90%;
+      max-width: 1000px;
+      margin: auto;
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 20px;
+      background-color: #fff5;
+      box-shadow: 0 .08rem #0005;
+    }
+
+    div2 {
+      background-color: lightgrey;
+      width: 200px;
+      border: 1px solid black;
+      padding: 3px;
+    }
+
+    div3 {
+      font-size: 4em;
+    }
+
+    #submitOut {
+      display: inline-block;
+      border-radius: 5px;
+      border: 1px solid #9900ff;
+      cursor: pointer;
+      font-size: 300%;
+      font-weight: bold;
+      margin: 10px;
+      padding: 5px 10px;
+      width: 35%;
+      height: 40%;
+      transition: all 0.3s ease;
+    }
+
+    #submitOut:hover:not(:disabled) {
+      background-color: #9900ff;
+      color: white;
+    }
+
+    #submitOut:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #sheets-viewport {
+      float: center;
+      width: 80%;
+      border-radius: 15px;
+    }
+
+    .searchable-dropdown {
+      position: relative;
+      display: inline-block;
+      width: 60%;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px;
+      font-size: 250%;
+      text-align: center;
+      border: 2px solid #ccc;
+      border-radius: 5px;
+      box-sizing: border-box;
+      transition: border-color 0.3s ease;
+    }
+
+    .search-input:focus {
+      border-color: #3498db;
+      outline: none;
+    }
+
+    .dropdown-options {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 2px solid #ccc;
+      border-top: none;
+      border-radius: 0 0 5px 5px;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .dropdown-option {
+      padding: 15px;
+      font-size: 150%;
+      cursor: pointer;
+      border-bottom: 1px solid #eee;
+      text-align: center;
+      transition: background-color 0.2s ease;
+    }
+
+    .dropdown-option:hover {
+      background-color: #f0f0f0;
+    }
+
+    .dropdown-option:last-child {
+      border-bottom: none;
+    }
+
+    .dropdown-option.selected {
+      background-color: #3498db;
+      color: white;
+    }
+
+    .dropdown-option.more-indicator {
+      background-color: #f5f5f5;
+      font-style: italic;
+      cursor: default;
+    }
+
+    .dropdown-option.more-indicator:hover {
+      background-color: #f5f5f5;
+    }
+
+    #camera {
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+    }
+
+    #cameraContainer {
+      text-align: center;
+      width: 100%;
+    }
+
+    .radio-group {
+      margin: 20px 0;
+    }
+
+    .radio-group input[type="radio"] {
+      transform: scale(1.5);
+      margin: 0 10px;
+    }
+
+    .radio-group label {
+      font-size: 250%;
+      margin: 0 20px;
+      cursor: pointer;
+    }
+
+    .message {
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      font-weight: bold;
+      min-height: 20px;
+    }
+
+    .error-message {
+      color: #d32f2f;
+      background-color: #ffebee;
+      border: 1px solid #ffcdd2;
+    }
+
+    .success-message {
+      color: #388e3c;
+      background-color: #e8f5e8;
+      border: 1px solid #c8e6c9;
+    }
+
+    .loading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    /* Accuracy indicator badge */
+    #accuracyBadge {
+      display: inline-block;
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      margin: 6px 0;
+      font-weight: 600;
+    }
+
+    @media only screen and (max-width: 620px) {
+      .menu, .main, .right { width: 100%; }
+      div3 { font-size: 2.5em; }
+      #submitOut { font-size: 200%; width: 80%; }
+      .search-input { font-size: 180%; }
+      .dropdown-option { font-size: 120%; padding: 12px; }
+      .radio-group label { font-size: 180%; margin: 0 10px; }
+      #camera { width: 100%; max-width: 360px; height: auto; }
+    }
+  </style>
+</head>
+
+<body onload="initializeApp()">
+  <div style="text-align:center">
+    <div id="sheets-viewport" class="web-app" style="width:100%;">
+      <h1>Attendance Form</h1>
+      <div3 id="date"></div3><br>
+      <div3 id="time"></div3>
+      <br>
+      <div class="spinner" id="loadingSpinner"></div>
+
+      <!-- FIX: connection status now also shows GPS accuracy level -->
+      <div id="connectionStatus" style="display:none; color: orange; font-size: 120%; margin: 10px;">
+        Getting location...
+      </div>
+      <div id="accuracyBadge" style="display:none;"></div>
+
+      <form id="myForm" onsubmit="processForm(); return false;">
+        <br><br><br><br>
+        <label for="nameSearch" style="text-align: center; font-size: 150%; width: 60%; height: 30%">Select Employee Name:</label><br>
+
+        <div class="searchable-dropdown">
+          <input type="text" id="nameSearch" class="search-input" placeholder="Type to search or click to select..." autocomplete="off">
+          <div id="dropdownOptions" class="dropdown-options"></div>
+          <input type="hidden" id="name" name="name" value="starter">
+        </div>
+
+        <br><br><br>
+        <div id="cameraContainer">
+          <video id="camera" width="480" height="640" style="display: none;"></video>
+          <div id="cameraError" style="display: none; color: red; font-size: 150%; margin: 20px;">
+            Camera access denied or unavailable. Please enable camera access and reload the page.
+          </div>
+        </div>
+        <br>
+        <!-- FIX: canvas dimensions are set dynamically at snapshot time to match
+                  actual video resolution — no longer hardcoded to 480x640 -->
+        <canvas id="canvas" style="display: none;"></canvas>
+        <br><br><br>
+
+        <div class="radio-group">
+          <label for="type" style="text-align: center; font-size: 150%; width: 60%; height: 30%">Check-In / Check-Out:</label>
+          <br><br>
+          <input type="radio" id="checkin" name="type" value="Check-In">
+          <label for="checkin">Check-In</label>
+          <input type="radio" id="checkout" name="type" value="Check-Out">
+          <label for="checkout">Check-Out</label>
+        </div>
+
+        <input type="hidden" id="latitude" name="latitude">
+        <input type="hidden" id="longitude" name="longitude">
+        <!-- FIX: stores GPS accuracy so processForm() can validate it before submitting -->
+        <input type="hidden" id="locationAccuracy" name="locationAccuracy">
+        <input type="hidden" id="imageData" name="imageData">
+        <br><br><br><br>
+        <input type="submit" value="Submit" id="submitOut">
+        <br><br>
+        <div class="message error-message" id="error" style="display: none;"></div>
+        <div class="message success-message" id="success" style="display: none;"></div>
+      </form><br>
+      <p><a href="https://www.4bytesolutions.com"><img src="https://4bytesolutions.com/wp-content/uploads/2023/12/cropped-4bsre-removebg-preview-87x87.png" alt="4Byte Solutions" id="logoimg" width="30px"></a>Powered by 4 Byte Solutions</p>
+    </div>
+  </div>
+
+  <script>
+  // ---- Apps Script JSON API (Api.js doPost) ----
+  var API_URL = "https://script.google.com/macros/s/AKfycbxjnZY4yvg1WytH70406umDR0fF_QcmaTzL1jneMorq9WVxXmxLloAj7WivpJAw3JlC/exec";
+
+  function callApi(action, payload) {
+    var body = Object.assign({ action: action }, payload);
+    // text/plain keeps this a "simple" request, so no CORS preflight (Apps Script can't answer one)
+    return fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body),
+      redirect: "follow"
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error("Server error (" + r.status + ")");
+        return r.json();
+      }, function () { throw new Error("Network error. Check your internet connection"); })
+      .then(function (res) {
+        if (res.ok) return res.data;
+        throw new Error(res.error || "Unknown error");
+      });
+  }
+
+  // Same serialisation google.script.run applies to a <form> argument
+  function serializeForm(form) {
+    var out = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (!el.name || el.disabled) return;
+      if ((el.type === "radio" || el.type === "checkbox") && !el.checked) return;
+      if (el.type === "file" || el.type === "submit" || el.type === "button") return;
+      out[el.name] = el.value;
+    });
+    return out;
+  }
+
+  // Drop-in stand-in for google.script.run so the existing calls keep working.
+  var google = { script: { get run() {
+    var onOk = function () {}, onFail = function () {};
+    var runner = {
+      withSuccessHandler: function (f) { onOk = f; return runner; },
+      withFailureHandler: function (f) { onFail = f; return runner; },
+      processForm: function (form) {
+        callApi("processForm", { form: serializeForm(form) }).then(onOk, onFail);
+      }
+    };
+    return runner;
+  } } };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    // Employee names (was injected by the server-side template)
+    callApi("getNames").then(function (names) {
+      if (typeof employeeNames !== "undefined") {
+        employeeNames.length = 0;
+        names.forEach(function (n) { employeeNames.push(n); });
+      }
+    }).catch(function (e) { console.error(e); });
+  });
+</script>
+  <script>
+    // ─── Constants ───────────────────────────────────────────────────────────
+    // Max accepted GPS accuracy in metres — submissions with lower accuracy
+    // are blocked and the employee is asked to move to a better signal area
+    var MAX_ACCURACY_METERS = 200;
+
+    // ─── State ───────────────────────────────────────────────────────────────
+    var employeeNames = [];
+    var isProcessing = false;
+    var cameraStream = null;
+    var locationWatchId = null;
+
+    // Pre-load employee names from server-side template
+    // (names are loaded from the API, see shim above)
+
+    // ─── Debounce ─────────────────────────────────────────────────────────────
+    function debounce(func, wait) {
+      var timeout;
+      return function() {
+        var args = arguments;
+        var later = function() {
+          clearTimeout(timeout);
+          func.apply(null, args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+      };
+    }
+
+    // ─── App init ────────────────────────────────────────────────────────────
+    function initializeApp() {
+      updateTime();
+      initializeCamera();
+      initializeSearchableDropdown();
+      getLocation();
+      setInterval(updateTime, 1000);
+      monitorConnection();
+    }
+
+    function updateTime() {
+      try {
+        var now = new Date();
+        document.getElementById('time').textContent = now.toLocaleTimeString();
+        document.getElementById('date').textContent = now.toLocaleDateString('en-GB');
+      } catch (e) { console.error('Error updating time:', e); }
+    }
+
+    // ─── Camera ──────────────────────────────────────────────────────────────
+    function initializeCamera() {
+      var video = document.querySelector("#camera");
+      var cameraError = document.querySelector("#cameraError");
+
+      navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 480 }, height: { ideal: 640 }, facingMode: 'user' }
+      })
+      .then(function(stream) {
+        cameraStream = stream;
+        video.srcObject = stream;
+        video.style.display = 'block';
+        video.play();
+        cameraError.style.display = 'none';
+      })
+      .catch(function(error) {
+        console.error('Camera error:', error);
+        cameraError.style.display = 'block';
+        video.style.display = 'none';
+        if (error.name === 'OverconstrainedError') {
+          navigator.mediaDevices.getUserMedia({ video: true })
+            .then(function(stream) {
+              cameraStream = stream;
+              video.srcObject = stream;
+              video.style.display = 'block';
+              video.play();
+              cameraError.style.display = 'none';
+            })
+            .catch(function(err) { console.error('Secondary camera attempt failed:', err); });
+        }
+      });
+    }
+
+    // FIX: canvas dimensions now match actual video resolution at capture time
+    //      previously the canvas was hardcoded 480×640 regardless of device,
+    //      causing distortion on phones where the live video was smaller
+    // FIX: JPEG quality reduced to 0.6 (was 0.7) — sufficient for identification,
+    //      meaningfully smaller payload for slower connections
+    function takeSnapshot() {
+      try {
+        var canvas = document.querySelector("#canvas");
+        var video = document.querySelector("#camera");
+        if (!video.videoWidth || !video.videoHeight) throw new Error('Video not ready');
+        canvas.width  = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        document.getElementById("imageData").value = canvas.toDataURL("image/jpeg", 0.6);
+        return true;
+      } catch (error) {
+        console.error('Error taking snapshot:', error);
+        showError('Failed to capture image. Please ensure camera is working.');
+        return false;
+      }
+    }
+
+    // FIX: camera stream is stopped and re-initialised after each successful
+    //      submission — previously the LED stayed on indefinitely after submit
+    function restartCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(function(t) { t.stop(); });
+        cameraStream = null;
+      }
+      initializeCamera();
+    }
+
+    // ─── Searchable dropdown ─────────────────────────────────────────────────
+    // FIX: dropdown options are rendered lazily on first focus rather than
+    //      injecting all employee divs into the DOM at page load
+    function initializeSearchableDropdown() {
+      var searchInput    = document.getElementById('nameSearch');
+      var dropdownEl     = document.getElementById('dropdownOptions');
+      var hiddenInput    = document.getElementById('name');
+      var dropdownReady  = false;
+
+      var debouncedFilter = debounce(function(searchTerm) {
+        var filtered = employeeNames.filter(function(n) {
+          return n.toLowerCase().indexOf(searchTerm.toLowerCase()) !== -1;
+        });
+        renderDropdown(filtered);
+      }, 300);
+
+      function renderDropdown(names) {
+        dropdownEl.innerHTML = '';
+        var maxVisible = 50;
+        var toShow = names.slice(0, maxVisible);
+        toShow.forEach(function(name) {
+          var opt = document.createElement('div');
+          opt.className = 'dropdown-option';
+          opt.textContent = name;
+          opt.onclick = function() { selectOption(name); };
+          dropdownEl.appendChild(opt);
+        });
+        if (names.length > maxVisible) {
+          var more = document.createElement('div');
+          more.className = 'dropdown-option more-indicator';
+          more.textContent = '... ' + (names.length - maxVisible) + ' more. Keep typing to narrow.';
+          dropdownEl.appendChild(more);
+        }
+      }
+
+      function selectOption(name) {
+        searchInput.value = name;
+        hiddenInput.value = name;
+        dropdownEl.style.display = 'none';
+        clearMessages();
+      }
+
+      function ensureDropdownReady() {
+        if (!dropdownReady) {
+          renderDropdown(employeeNames);
+          dropdownReady = true;
+        }
+      }
+
+      searchInput.addEventListener('focus', function() {
+        ensureDropdownReady();
+        debouncedFilter(this.value);
+        dropdownEl.style.display = 'block';
+      });
+
+      searchInput.addEventListener('click', function() {
+        ensureDropdownReady();
+        debouncedFilter(this.value);
+        dropdownEl.style.display = 'block';
+      });
+
+      searchInput.addEventListener('input', function() {
+        ensureDropdownReady();
+        debouncedFilter(this.value);
+        dropdownEl.style.display = 'block';
+        var exact = employeeNames.find(function(n) {
+          return n.toLowerCase() === searchInput.value.toLowerCase();
+        });
+        hiddenInput.value = exact || 'starter';
+        clearMessages();
+      });
+
+      document.addEventListener('click', function(event) {
+        if (!event.target.closest('.searchable-dropdown')) {
+          dropdownEl.style.display = 'none';
+        }
+      });
+
+      searchInput.addEventListener('keydown', function(event) {
+        var options = dropdownEl.querySelectorAll('.dropdown-option:not(.more-indicator)');
+        var selectedIndex = -1;
+        options.forEach(function(opt, idx) {
+          if (opt.classList.contains('selected')) selectedIndex = idx;
+        });
+
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          selectedIndex = Math.min(selectedIndex + 1, options.length - 1);
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          selectedIndex = Math.max(selectedIndex - 1, 0);
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          if (selectedIndex >= 0 && options[selectedIndex]) {
+            selectOption(options[selectedIndex].textContent);
+            return;
+          }
+        } else if (event.key === 'Escape') {
+          dropdownEl.style.display = 'none';
+          return;
+        }
+        options.forEach(function(opt, idx) {
+          opt.classList.toggle('selected', idx === selectedIndex);
+        });
+      });
+    }
+
+    // ─── Location ────────────────────────────────────────────────────────────
+    // FIX: maximumAge was 300000 (5 min) — browser could return a cached fix
+    //      from a completely different location. Now set to 0 (always fresh).
+    // FIX: race condition removed — a single getCurrentPosition call runs first;
+    //      watchPosition only starts if initial accuracy is poor (> MAX_ACCURACY_METERS)
+    // FIX: position.timestamp checked — fixes older than 60 s are rejected
+    // FIX: watchPosition no longer runs indefinitely — stopped once good accuracy
+    //      is achieved to avoid draining the mobile battery
+    function getLocation() {
+      if (!navigator.geolocation) {
+        showError("Geolocation is not supported by this browser.");
+        return;
+      }
+
+      var statusEl = document.getElementById('connectionStatus');
+      statusEl.style.display = 'block';
+      statusEl.style.color = 'orange';
+      statusEl.textContent = 'Getting location...';
+
+      navigator.geolocation.getCurrentPosition(
+        function(position) {
+          if (storePosition(position)) {
+            // Good accuracy on first fix — no watch needed
+            if (position.coords.accuracy <= MAX_ACCURACY_METERS) {
+              statusEl.style.display = 'none';
+            } else {
+              // Start watch to try to improve accuracy
+              startLocationWatch();
+            }
+          } else {
+            startLocationWatch();
+          }
+        },
+        handleGeoError,
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+    }
+
+    function startLocationWatch() {
+      if (locationWatchId !== null) return;
+      locationWatchId = navigator.geolocation.watchPosition(
+        function(position) {
+          storePosition(position);
+          // FIX: stop the watch once we have good accuracy — saves battery
+          if (position.coords.accuracy <= MAX_ACCURACY_METERS && locationWatchId !== null) {
+            navigator.geolocation.clearWatch(locationWatchId);
+            locationWatchId = null;
+          }
+        },
+        function(e) { console.warn('Location watch error:', e); },
+        { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }
+      );
+    }
+
+    // FIX: checks position.timestamp age — rejects fixes older than 60 s
+    //      (common on Android in power-saving mode)
+    // FIX: stores accuracy in a hidden field so processForm() can validate it
+    //      previously accuracy was only used to toggle a status div
+    function storePosition(position) {
+      var ageMs = Date.now() - position.timestamp;
+      if (ageMs > 60000) {
+        console.warn('Ignoring stale GPS fix, age: ' + Math.round(ageMs / 1000) + 's');
+        return false;
+      }
+
+      var acc = position.coords.accuracy;
+      document.getElementById("latitude").value        = position.coords.latitude;
+      document.getElementById("longitude").value       = position.coords.longitude;
+      document.getElementById("locationAccuracy").value = acc;
+
+      updateAccuracyBadge(acc);
+      return true;
+    }
+
+    function updateAccuracyBadge(acc) {
+      var badge = document.getElementById('accuracyBadge');
+      var statusEl = document.getElementById('connectionStatus');
+      badge.style.display = 'inline-block';
+
+      if (acc <= 30) {
+        badge.style.background = '#e8f5e8';
+        badge.style.color = '#388e3c';
+        badge.textContent = 'GPS: ~' + Math.round(acc) + 'm (excellent)';
+        statusEl.style.display = 'none';
+      } else if (acc <= MAX_ACCURACY_METERS) {
+        badge.style.background = '#fff8e1';
+        badge.style.color = '#f57f17';
+        badge.textContent = 'GPS: ~' + Math.round(acc) + 'm (acceptable)';
+        statusEl.style.display = 'none';
+      } else {
+        badge.style.background = '#ffebee';
+        badge.style.color = '#c62828';
+        badge.textContent = 'GPS: ~' + Math.round(acc) + 'm — poor signal, move outdoors';
+        statusEl.style.display = 'block';
+        statusEl.style.color = 'red';
+        statusEl.textContent = 'Poor GPS signal. Move near a window or outdoors.';
+      }
+    }
+
+    function handleGeoError(error) {
+      document.getElementById('connectionStatus').style.display = 'none';
+      var msg = "Unable to get location: ";
+      switch(error.code) {
+        case error.PERMISSION_DENIED:
+          msg += "Location access denied. Please enable location access and reload."; break;
+        case error.POSITION_UNAVAILABLE:
+          msg += "Location unavailable. Check your GPS settings."; break;
+        case error.TIMEOUT:
+          msg += "Location request timed out. Please try again."; break;
+        default: msg += "An unknown error occurred.";
+      }
+      showError(msg);
+    }
+
+    // ─── Form submission ─────────────────────────────────────────────────────
+    // FIX: re-acquires a fresh GPS fix at submit time instead of using whatever
+    //      coordinates were last written to the hidden fields (possibly minutes old)
+    // FIX: accuracy is validated before submission — poor-signal submits are blocked
+    // FIX: on timeout the submit button stays disabled to prevent duplicate records
+    //      (server may still complete the write after the client times out)
+    function processForm() {
+      if (isProcessing) return false;
+      isProcessing = true;
+
+      var submitBtn = document.getElementById('submitOut');
+      var originalText = submitBtn.value;
+      submitBtn.disabled = true;
+      submitBtn.value = 'Getting location...';
+      document.getElementById('myForm').classList.add('loading');
+      document.getElementById('loadingSpinner').style.display = 'inline-block';
+      clearMessages();
+
+      // Re-acquire fresh GPS fix at submit time
+      navigator.geolocation.getCurrentPosition(
+        function(freshPos) {
+          storePosition(freshPos);
+          submitBtn.value = 'Processing...';
+          doSubmit(submitBtn, originalText);
+        },
+        function() {
+          // Fall back to cached value — warn but allow if accuracy is acceptable
+          var cachedLat = document.getElementById("latitude").value;
+          var cachedAcc = parseFloat(document.getElementById("locationAccuracy").value || 9999);
+          if (!cachedLat || cachedAcc > MAX_ACCURACY_METERS) {
+            showError("Location unavailable or too inaccurate. Please move outdoors and try again.");
+            resetSubmitBtn(submitBtn, originalText);
+            return;
+          }
+          showError("Using last known location (~" + Math.round(cachedAcc) + "m). Accuracy may be reduced.");
+          submitBtn.value = 'Processing...';
+          doSubmit(submitBtn, originalText);
+        },
+        { enableHighAccuracy: true, maximumAge: 30000, timeout: 8000 }
+      );
+
+      return false;
+    }
+
+    function doSubmit(submitBtn, originalText) {
+      try {
+        if (!takeSnapshot()) throw new Error("Failed to capture image. Please ensure camera is working.");
+
+        var name = document.getElementById("name").value;
+        var type = document.querySelector('input[name="type"]:checked');
+        var lat  = document.getElementById("latitude").value;
+        var lng  = document.getElementById("longitude").value;
+        var acc  = parseFloat(document.getElementById("locationAccuracy").value || 9999);
+
+        if (name === "starter" || !name) throw new Error("Please select an employee name.");
+        if (!type) throw new Error("Please choose Check-In or Check-Out.");
+        if (!lat || !lng) throw new Error("Location not available. Please enable location access.");
+
+        // FIX: accuracy gate — block submission if GPS signal is too poor
+        if (acc > MAX_ACCURACY_METERS) {
+          throw new Error("GPS accuracy is too low (~" + Math.round(acc) + "m). Move outdoors or near a window and try again.");
+        }
+
+        var form = document.getElementById("myForm");
+
+        // FIX: on timeout the button stays disabled — user must reload to resubmit
+        //      This prevents duplicate records when the server completes after client timeout
+        var timeoutId = setTimeout(function() {
+          document.getElementById('loadingSpinner').style.display = 'none';
+          document.getElementById('myForm').classList.remove('loading');
+          isProcessing = false;
+          showError("Request timed out. Your attendance MAY have been recorded. " +
+                    "Please verify with admin before resubmitting to avoid duplicates.");
+          // Intentionally NOT re-enabling the button — reload required
+        }, 30000);
+
+        google.script.run
+          .withSuccessHandler(function(response) {
+            clearTimeout(timeoutId);
+            if (response && response.indexOf && response.indexOf("Error") === 0) {
+              showError(response);
+            } else if (response) {
+              showSuccess(response);
+              clearFormFields();
+              restartCamera(); // FIX: stop camera LED after successful submit
+            } else {
+              showError("No response received. Please try again.");
+            }
+            resetSubmitBtn(submitBtn, originalText);
+          })
+          .withFailureHandler(function(error) {
+            clearTimeout(timeoutId);
+            console.error('Script error:', error);
+            var msg = "An error occurred. Please try again.";
+            if (error && error.message) {
+              if (error.message.indexOf('timeout') !== -1) msg = "Request timed out. Please check your connection.";
+              else if (error.message.indexOf('quota') !== -1) msg = "Service temporarily unavailable. Try again in a few minutes.";
+            }
+            showError(msg);
+            resetSubmitBtn(submitBtn, originalText);
+          })
+          .processForm(form);
+
+      } catch (error) {
+        console.error('Form processing error:', error);
+        showError(error.message || "An error occurred. Please try again.");
+        resetSubmitBtn(submitBtn, originalText);
+      }
+    }
+
+    function resetSubmitBtn(btn, originalText) {
+      document.getElementById('loadingSpinner').style.display = 'none';
+      document.getElementById('myForm').classList.remove('loading');
+      btn.disabled = false;
+      btn.value = originalText;
+      isProcessing = false;
+    }
+
+    function clearFormFields() {
+      document.getElementById("nameSearch").value = "";
+      document.getElementById("name").value = "starter";
+      document.querySelectorAll('input[name="type"]').forEach(function(r) { r.checked = false; });
+    }
+
+    // ─── Messages ────────────────────────────────────────────────────────────
+    function showError(message) {
+      var errorDiv   = document.getElementById("error");
+      var successDiv = document.getElementById("success");
+      errorDiv.textContent = message;
+      errorDiv.style.display = 'block';
+      successDiv.style.display = 'none';
+      setTimeout(function() {
+        if (errorDiv.textContent === message) errorDiv.style.display = 'none';
+      }, 10000);
+    }
+
+    function showSuccess(message) {
+      var errorDiv   = document.getElementById("error");
+      var successDiv = document.getElementById("success");
+      successDiv.textContent = message;
+      successDiv.style.display = 'block';
+      errorDiv.style.display = 'none';
+      setTimeout(function() {
+        if (successDiv.textContent === message) successDiv.style.display = 'none';
+      }, 5000);
+    }
+
+    function clearMessages() {
+      document.getElementById("error").style.display = 'none';
+      document.getElementById("success").style.display = 'none';
+    }
+
+    // ─── Connection monitor ───────────────────────────────────────────────────
+    function monitorConnection() {
+      window.addEventListener('online', function() {
+        document.getElementById('connectionStatus').style.display = 'none';
+      });
+      window.addEventListener('offline', function() {
+        var s = document.getElementById('connectionStatus');
+        s.style.display = 'block';
+        s.textContent = 'No internet connection';
+        s.style.color = 'red';
+      });
+    }
+
+    // ─── Cleanup ─────────────────────────────────────────────────────────────
+    window.addEventListener('beforeunload', function() {
+      if (cameraStream) cameraStream.getTracks().forEach(function(t) { t.stop(); });
+      if (locationWatchId !== null) navigator.geolocation.clearWatch(locationWatchId);
+    });
+
+    document.addEventListener('visibilitychange', function() {
+      var video = document.querySelector("#camera");
+      if (!video) return;
+      if (document.hidden) { if (!video.paused) video.pause(); }
+      else { if (video.paused) video.play(); }
+    });
+  </script>
+</body>
+
+</html>

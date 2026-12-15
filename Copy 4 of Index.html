@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <base target="center">
+  <style type="text/css" nonce="">
+    .spinner {
+      border: 8px solid rgba(0, 0, 0, 0.1);
+      border-top: 8px solid #3498db;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    body {
+      background: linear-gradient(to top right, #b3afff, #45d9f7);
+      text-align: center;
+      font-size: 1em;
+    }
+    
+    form {
+      width: 90%;
+      max-width: 1000px;
+      margin: auto;
+      border-radius: 20px;
+      padding: 20px;
+      margin-top: 20px;
+      background-color: #fff5;
+      box-shadow: 0 .08rem #0005;
+    }
+
+    div2 {
+      background-color: lightgrey;
+      width: 200px;
+      border: 1px solid black;
+      padding: 3px;
+    }
+
+    div3 {
+      font-size: 4em;
+    }
+
+    div5 {
+      margin: 20px 20px;
+      width: 480px;
+      height: 640px;
+      background-color: #5aa0cc;
+      text-align: center;
+      border-radius: 10px;
+      z-index: 2;
+      top: 10px;
+    }
+
+    #submitOut {
+      display: inline-block;
+      border-radius: 5px;
+      border: 1px solid #9900ff;
+      cursor: pointer;
+      font-size: 300%;
+      font-weight: bold;
+      margin: 10px;
+      padding: 5px 10px;
+      width: 35%;
+      height: 40%;
+    }
+
+    #sheets-viewport {
+      float: center;
+      width: 80%;
+      border-radius: 15px;
+    }
+
+    /* Searchable dropdown styles */
+    .searchable-dropdown {
+      position: relative;
+      display: inline-block;
+      width: 60%;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px;
+      font-size: 250%;
+      text-align: center;
+      border: 2px solid #ccc;
+      border-radius: 5px;
+      box-sizing: border-box;
+    }
+
+    .dropdown-options {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 2px solid #ccc;
+      border-top: none;
+      border-radius: 0 0 5px 5px;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+    }
+
+    .dropdown-option {
+      padding: 15px;
+      font-size: 150%;
+      cursor: pointer;
+      border-bottom: 1px solid #eee;
+      text-align: center;
+    }
+
+    .dropdown-option:hover {
+      background-color: #f0f0f0;
+    }
+
+    .dropdown-option:last-child {
+      border-bottom: none;
+    }
+
+    .dropdown-option.selected {
+      background-color: #3498db;
+      color: white;
+    }
+
+    @media only screen and (max-width: 620px) {
+      .menu, .main, .right {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body onload="updateTime(); getLocation();"> 
+  <div style="text-align:center">
+    <div id="sheets-viewport" class="web-app" style="width:100%;">
+      <h1>Attendance Form</h1>
+      <div3 id="date"></div3><br>
+      <div3 id="time"></div3>
+      <br>
+      <div class="spinner" id="loadingSpinner"></div>
+      <form id="myForm" onsubmit="processForm(); return false;">
+        <br><br><br><br>
+        <label for="nameSearch" style="text-align: center; font-size: 150%; width: 60%; height: 30%">Select Employee Name:</label><br>
+        
+        <!-- Searchable dropdown -->
+        <div class="searchable-dropdown">
+          <input type="text" id="nameSearch" class="search-input" placeholder="Type to search or click to select..." autocomplete="off">
+          <div id="dropdownOptions" class="dropdown-options"></div>
+          <input type="hidden" id="name" name="name" value="starter">
+        </div>
+        
+        <br><br><br>
+        <video id="camera" width="480" height="640"></video>
+        <br>
+        <canvas id="canvas" width="480" height="640" style="display: none;"></canvas>
+        <br><br><br>
+        <label for="type" style="text-align: center; font-size: 150%; width: 60%; height: 30%">Check-In / Check-Out:</label>
+        <br>
+        <input type="radio" id="checkin" name="type" value="Check-In">
+        <label for="checkin" style="font-size: 250%; width: 30%; height: 30%">Check-In</label>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        <input type="radio" id="checkout" name="type" value="Check-Out">
+        <label for="checkout" style="font-size: 250%; width: 30%; height: 30%">Check-Out</label><br><br>
+        <input type="hidden" id="latitude" name="latitude">
+        <input type="hidden" id="longitude" name="longitude">
+        <input type="hidden" id="imageData" name="imageData">
+        <br><br><br><br>
+        <input type="submit" value="Submit" id="submitOut">
+        <br><br>
+        <div style="color:red; font-size: 200%; background-color: yellow;" type="text" id="error"></div>
+        <div style="color:green; font-size: 200%;" type="text" id="success"></div>
+      </form><br>
+        <p><a href="https://www.4bytesolutions.com"><img src="https://4bytesolutions.com/wp-content/uploads/2023/12/cropped-4bsre-removebg-preview-87x87.png" alt="4Byte Solutions" id="logoimg" width="30px"></a>Powered by 4 Byte Solutions</p>
+    </div>
+  </div>
+  <script>
+    // Store the names array globally
+    var employeeNames = [];
+    
+    // Initialize names array from server-side template
+    <? for (var i = 0; i < names.length; i++) { ?>
+      employeeNames.push("<?= names[i] ?>");
+    <? } ?>
+
+    function updateTime() {
+      var now = new Date();
+      var time = now.toLocaleTimeString();
+      var date = now.toLocaleDateString('en-GB');
+      document.getElementById('time').textContent = time;
+      document.getElementById('date').textContent = date;
+    }
+
+    setInterval(updateTime, 1000);
+
+    navigator.mediaDevices.getUserMedia({video: true})
+      .then(function(stream) {
+        var video = document.querySelector("#camera");
+        video.srcObject = stream;
+        video.play();
+      })
+      .catch(function(error) {
+        console.error(error);
+      });
+
+    function takeSnapshot() {
+      var canvas = document.querySelector("#canvas");
+      var video = document.querySelector("#camera");
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      var data = canvas.toDataURL("image/jpeg");
+      document.getElementById("imageData").value = data;
+    }
+
+    // Searchable dropdown functionality
+    function initializeSearchableDropdown() {
+      const searchInput = document.getElementById('nameSearch');
+      const dropdownOptions = document.getElementById('dropdownOptions');
+      const hiddenInput = document.getElementById('name');
+
+      // Create dropdown options
+      function createDropdownOptions(filteredNames) {
+        dropdownOptions.innerHTML = '';
+        filteredNames.forEach(function(name) {
+          const option = document.createElement('div');
+          option.className = 'dropdown-option';
+          option.textContent = name;
+          option.onclick = function() {
+            selectOption(name);
+          };
+          dropdownOptions.appendChild(option);
+        });
+      }
+
+      // Select an option
+      function selectOption(name) {
+        searchInput.value = name;
+        hiddenInput.value = name;
+        dropdownOptions.style.display = 'none';
+      }
+
+      // Filter options based on search
+      function filterOptions(searchTerm) {
+        const filtered = employeeNames.filter(function(name) {
+          return name.toLowerCase().includes(searchTerm.toLowerCase());
+        });
+        createDropdownOptions(filtered);
+      }
+
+      // Show dropdown on focus or click
+      searchInput.addEventListener('focus', function() {
+        filterOptions(this.value);
+        dropdownOptions.style.display = 'block';
+      });
+
+      searchInput.addEventListener('click', function() {
+        filterOptions(this.value);
+        dropdownOptions.style.display = 'block';
+      });
+
+      // Filter on input
+      searchInput.addEventListener('input', function() {
+        filterOptions(this.value);
+        dropdownOptions.style.display = 'block';
+        
+        // Clear hidden input if search doesn't match exactly
+        const exactMatch = employeeNames.find(function(name) {
+          return name.toLowerCase() === this.value.toLowerCase();
+        }.bind(this));
+        
+        if (exactMatch) {
+          hiddenInput.value = exactMatch;
+        } else {
+          hiddenInput.value = 'starter';
+        }
+      });
+
+      // Hide dropdown when clicking outside
+      document.addEventListener('click', function(event) {
+        if (!event.target.closest('.searchable-dropdown')) {
+          dropdownOptions.style.display = 'none';
+        }
+      });
+
+      // Handle keyboard navigation
+      searchInput.addEventListener('keydown', function(event) {
+        const options = dropdownOptions.querySelectorAll('.dropdown-option');
+        let selectedIndex = -1;
+        
+        // Find currently selected option
+        options.forEach(function(option, index) {
+          if (option.classList.contains('selected')) {
+            selectedIndex = index;
+          }
+        });
+
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          selectedIndex = Math.min(selectedIndex + 1, options.length - 1);
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          selectedIndex = Math.max(selectedIndex - 1, 0);
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          if (selectedIndex >= 0 && options[selectedIndex]) {
+            selectOption(options[selectedIndex].textContent);
+            return;
+          }
+        } else if (event.key === 'Escape') {
+          dropdownOptions.style.display = 'none';
+          return;
+        }
+
+        // Update selected option styling
+        options.forEach(function(option, index) {
+          option.classList.toggle('selected', index === selectedIndex);
+        });
+      });
+
+      // Initialize with all names
+      createDropdownOptions(employeeNames);
+    }
+
+    // Initialize the searchable dropdown when page loads
+    window.addEventListener('load', function() {
+      initializeSearchableDropdown();
+    });
+
+    function processForm() {
+      document.getElementById('loadingSpinner').style.display = 'inline-block';
+      $("#error").html("");
+
+      takeSnapshot(); // Capture the image before submitting the form
+
+      var name = document.getElementById("name").value;
+      var type = document.querySelector('input[name="type"]:checked');
+      var lat = document.getElementById("latitude").value;
+      var lng = document.getElementById("longitude").value;
+
+      if (name == "starter" || !type) {
+        document.getElementById("error").textContent = "Please select a name and choose Check-In or Check-Out.";
+        document.getElementById('loadingSpinner').style.display = 'none';
+        return;
+      }
+      if (lat == "" || lng == "") {
+        document.getElementById("error").textContent = "Please Turn ON your device location and reload";
+        document.getElementById('loadingSpinner').style.display = 'none';
+        return;
+      }
+
+      document.getElementById("error").textContent = ""; // Clear previous error message
+
+      var form = document.getElementById("myForm");
+      google.script.run.withSuccessHandler(function(response) {
+        if (response.startsWith("Error")) {
+          document.getElementById("error").textContent = response;
+          document.getElementById("success").textContent = "";
+        } else {
+          document.getElementById("success").textContent = response;
+        }
+        document.getElementById('loadingSpinner').style.display = 'none';
+      }).processForm(form);
+    }
+
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(showPosition);
+      } else {
+        alert("Geolocation is not supported by this browser.");
+      }
+    }
+
+    function showPosition(position) {
+      var latitude = position.coords.latitude;
+      var longitude = position.coords.longitude;
+      document.getElementById("latitude").value = latitude;
+      document.getElementById("longitude").value = longitude;
+    }
+
+    getLocation();
+  </script>
+</body>
+
+</html>

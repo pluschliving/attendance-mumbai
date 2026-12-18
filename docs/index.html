@@ -70,6 +70,16 @@
   #camera { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
   .cam .ph { color: #94a3b8; font-size: 14px; text-align: center; padding: 12px; }
   #cameraError { display: none; color: var(--red); font-size: 12px; font-weight: 600; margin-top: 6px; text-align: center; }
+  #cameraError button, .banner-actions button, .banner-actions a {
+    display: inline-block; margin-top: 4px; padding: 6px 14px; border: 0; border-radius: 8px; background: var(--accent);
+    color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer;
+  }
+  #inAppBanner {
+    display: none; flex: none; position: relative; z-index: 2; background: #fef3c7; color: #92400e; border-radius: 12px;
+    padding: 8px 12px; font-size: 13px; font-weight: 600; text-align: center; margin-bottom: 6px;
+  }
+  .banner-actions { display: flex; gap: 8px; justify-content: center; }
+  .message { cursor: pointer; }
   .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .seg input { position: absolute; opacity: 0; pointer-events: none; }
   .seg label {
@@ -117,6 +127,13 @@
   </header>
 
   <main>
+    <div id="inAppBanner">
+      <span id="inAppText"></span>
+      <div class="banner-actions">
+        <a id="openInBrowser" href="#" style="display:none">Open in Chrome</a>
+        <button type="button" id="copyLink">Copy link</button>
+      </div>
+    </div>
     <div class="spinner" id="loadingSpinner"></div>
     <div id="connectionStatus">Getting location...</div>
     <div class="badge-wrap"><div id="accuracyBadge"></div></div>
@@ -137,7 +154,7 @@
           <span class="ph">Starting camera…</span>
           <video id="camera" autoplay playsinline muted style="display:none"></video>
         </div>
-        <div id="cameraError">Camera access denied or unavailable. Please allow camera access and reload the page.</div>
+        <div id="cameraError"><span id="cameraErrorText">Camera unavailable.</span> <button type="button" id="cameraRetry">Retry</button></div>
         <canvas id="canvas" style="display:none"></canvas>
       </div>
 
@@ -255,11 +272,19 @@
     // ─── App init ────────────────────────────────────────────────────────────
     function initializeApp() {
       updateTime();
+      showInAppBanner();
       initializeCamera();
       initializeSearchableDropdown();
       getLocation();
       setInterval(updateTime, 1000);
       monitorConnection();
+      document.addEventListener('visibilitychange', handleVisibility);
+      document.getElementById('cameraRetry').onclick = restartCamera;
+      watchPermission('camera', function(state) { if (state === 'granted' && !cameraIsLive()) restartCamera(); });
+      // tap a message to close it
+      ['error', 'success'].forEach(function(id) {
+        document.getElementById(id).onclick = function() { this.style.display = 'none'; };
+      });
     }
 
     function updateTime() {
@@ -270,49 +295,189 @@
       } catch (e) { console.error('Error updating time:', e); }
     }
 
-    // ─── Camera ──────────────────────────────────────────────────────────────
-    function initializeCamera() {
-      var video = document.querySelector("#camera");
-      var cameraError = document.querySelector("#cameraError");
+    // ─── Device / browser helpers ────────────────────────────────────────────
+    function isIOS() {
+      return /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+             (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function isAndroid() { return /Android/i.test(navigator.userAgent); }
 
-      navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 480 }, height: { ideal: 640 }, facingMode: 'user' }
-      })
-      .then(function(stream) {
-        cameraStream = stream;
-        video.srcObject = stream;
-        video.style.display = 'block'; var ph = document.querySelector('#cameraContainer .ph'); if (ph) ph.style.display = 'none';
-        video.play();
-        cameraError.style.display = 'none';
-      })
-      .catch(function(error) {
-        console.error('Camera error:', error);
-        cameraError.style.display = 'block';
-        video.style.display = 'none'; var ph0 = document.querySelector('#cameraContainer .ph'); if (ph0) ph0.textContent = 'Camera unavailable';
-        if (error.name === 'OverconstrainedError') {
-          navigator.mediaDevices.getUserMedia({ video: true })
-            .then(function(stream) {
-              cameraStream = stream;
-              video.srcObject = stream;
-              video.style.display = 'block'; var ph = document.querySelector('#cameraContainer .ph'); if (ph) ph.style.display = 'none';
-              video.play();
-              cameraError.style.display = 'none';
-            })
-            .catch(function(err) { console.error('Secondary camera attempt failed:', err); });
-        }
-      });
+    // True when the page is open inside another app's built-in browser
+    // (WhatsApp, Instagram, Facebook...). These often block camera/location.
+    function inAppBrowser() {
+      var ua = navigator.userAgent || '';
+      if (window.navigator.standalone) return false; // iOS home-screen web app
+      if (/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Snapchat|LinkedInApp|Line\/|MicroMessenger|Telegram/i.test(ua)) return true;
+      if (/Android/i.test(ua) && /; wv\)/.test(ua)) return true;
+      if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) return true;
+      return false;
     }
 
-    // FIX: canvas dimensions now match actual video resolution at capture time
-    //      previously the canvas was hardcoded 480×640 regardless of device,
-    //      causing distortion on phones where the live video was smaller
-    // FIX: JPEG quality reduced to 0.6 (was 0.7) — sufficient for identification,
-    //      meaningfully smaller payload for slower connections
+    // Step-by-step text for unblocking camera or location on this device
+    function permissionHelp(what) {
+      if (inAppBrowser()) {
+        return what + " is blocked inside this app. Open this link in " + (isIOS() ? "Safari" : "Chrome") + " instead (see the banner at the top).";
+      }
+      if (isIOS()) {
+        var msg = what + " is blocked for this page. Tap \u201CaA\u201D in the address bar \u2192 Website Settings \u2192 set " + what + " to Allow, then reload.";
+        if (what === 'Location') msg += " Also check Settings \u2192 Privacy & Security \u2192 Location Services is ON for Safari Websites (or Chrome).";
+        return msg;
+      }
+      if (isAndroid()) {
+        return what + " is blocked for this page. Tap the icon left of the web address \u2192 Permissions \u2192 " + what +
+               " \u2192 Allow, then reload. If it is already allowed, open phone Settings \u2192 Apps \u2192 Chrome \u2192 Permissions \u2192 " + what + " \u2192 Allow.";
+      }
+      return what + " is blocked. Allow it in your browser's site settings (the icon left of the web address), then reload.";
+    }
+
+    // Calls onChange(state) when the browser permission changes, where supported
+    function watchPermission(name, onChange) {
+      try {
+        if (!navigator.permissions || !navigator.permissions.query) return;
+        navigator.permissions.query({ name: name }).then(function(p) {
+          p.onchange = function() { onChange(p.state); };
+        }).catch(function() {});
+      } catch (e) {}
+    }
+
+    // ─── In-app browser banner ───────────────────────────────────────────────
+    function showInAppBanner() {
+      if (!inAppBrowser()) return;
+      var banner = document.getElementById('inAppBanner');
+      var text   = document.getElementById('inAppText');
+      var open   = document.getElementById('openInBrowser');
+      if (isAndroid()) {
+        text.textContent = "You opened this inside another app, so camera and location may not work. Open it in Chrome:";
+        open.href = 'intent://' + location.host + location.pathname + location.search +
+                    '#Intent;scheme=https;package=com.android.chrome;end';
+        open.style.display = 'inline-block';
+      } else {
+        text.textContent = "You opened this inside another app, so camera and location may not work. Tap \u2022\u2022\u2022 or the share icon and choose \u201COpen in Safari\u201D, or copy the link:";
+      }
+      document.getElementById('copyLink').onclick = copyPageLink;
+      banner.style.display = 'block';
+    }
+
+    function copyPageLink() {
+      var url = location.href;
+      var done = function() { showSuccess("Link copied. Paste it in " + (isIOS() ? "Safari" : "Chrome") + "."); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, function() { copyFallback(url) && done(); });
+      } else if (copyFallback(url)) {
+        done();
+      }
+    }
+
+    function copyFallback(text) {
+      try {
+        var t = document.createElement('textarea');
+        t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(t);
+        if (!ok) showError("Could not copy. Long-press the address and copy it: " + text, true);
+        return ok;
+      } catch (e) {
+        showError("Could not copy. Long-press the address and copy it: " + text, true);
+        return false;
+      }
+    }
+
+    // ─── Camera ──────────────────────────────────────────────────────────────
+    // Each failure type gets its own message (blocked, busy, missing), the
+    // error box has a Retry button, and the camera restarts by itself when the
+    // page comes back from the background (iOS stops it there).
+    var cameraProblem  = null;   // last camera error, repeated when Submit is tapped
+    var cameraStarting = false;
+
+    function initializeCamera(fallback) {
+      var video = document.querySelector("#camera");
+      var ph    = document.querySelector('#cameraContainer .ph');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraError(inAppBrowser()
+          ? "The camera does not work inside this app. Open this link in " + (isIOS() ? "Safari" : "Chrome") + "."
+          : "This browser cannot use the camera. Please open this link in Chrome or Safari.");
+        return;
+      }
+      if (cameraStarting) return;
+      cameraStarting = true;
+      hideCameraError();
+      if (ph) { ph.style.display = ''; ph.textContent = 'Starting camera\u2026'; }
+
+      var constraints = fallback
+        ? { video: true }
+        : { video: { width: { ideal: 480 }, height: { ideal: 640 }, facingMode: 'user' } };
+
+      navigator.mediaDevices.getUserMedia(constraints)
+        .then(function(stream) {
+          cameraStarting = false;
+          cameraStream = stream;
+          video.srcObject = stream;
+          video.style.display = 'block';
+          if (ph) ph.style.display = 'none';
+          var p = video.play();
+          if (p && p.catch) p.catch(function() {});
+          cameraProblem = null;
+          stream.getVideoTracks().forEach(function(track) {
+            track.addEventListener('ended', function() {
+              if (!document.hidden && cameraStream === stream) showCameraError("The camera stopped. Tap Retry.");
+            });
+          });
+        })
+        .catch(function(error) {
+          cameraStarting = false;
+          console.error('Camera error:', error);
+          if (!fallback && /Overconstrained|ConstraintNotSatisfied|NotFound/.test(error.name)) {
+            initializeCamera(true);
+            return;
+          }
+          showCameraError(cameraErrorMessage(error));
+        });
+    }
+
+    function cameraErrorMessage(error) {
+      switch (error && error.name) {
+        case 'NotAllowedError':
+        case 'PermissionDeniedError':
+        case 'SecurityError':
+          return permissionHelp('Camera');
+        case 'NotReadableError':
+        case 'TrackStartError':
+        case 'AbortError':
+          return "The camera is being used by another app (camera, video call, WhatsApp). Close that app and tap Retry.";
+        case 'NotFoundError':
+        case 'DevicesNotFoundError':
+          return "No camera was found on this device.";
+        default:
+          return "The camera could not start" + (error && error.name ? " (" + error.name + ")" : "") + ". Tap Retry or reload the page.";
+      }
+    }
+
+    function showCameraError(msg) {
+      cameraProblem = msg;
+      document.getElementById('cameraErrorText').textContent = msg;
+      document.getElementById('cameraError').style.display = 'block';
+      document.querySelector('#camera').style.display = 'none';
+      var ph = document.querySelector('#cameraContainer .ph');
+      if (ph) { ph.style.display = ''; ph.textContent = 'Camera unavailable'; }
+    }
+
+    function hideCameraError() {
+      document.getElementById('cameraError').style.display = 'none';
+    }
+
+    function cameraIsLive() {
+      var video = document.querySelector("#camera");
+      return !!cameraStream && video.videoWidth > 0 &&
+             cameraStream.getVideoTracks().some(function(t) { return t.readyState === 'live'; });
+    }
+
     function takeSnapshot() {
       try {
         var canvas = document.querySelector("#canvas");
         var video = document.querySelector("#camera");
-        if (!video.videoWidth || !video.videoHeight) throw new Error('Video not ready');
+        if (!cameraIsLive()) return false;
         canvas.width  = video.videoWidth;
         canvas.height = video.videoHeight;
         canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -320,19 +485,27 @@
         return true;
       } catch (error) {
         console.error('Error taking snapshot:', error);
-        showError('Failed to capture image. Please ensure camera is working.');
         return false;
       }
     }
 
-    // FIX: camera stream is stopped and re-initialised after each successful
-    //      submission — previously the LED stayed on indefinitely after submit
+    // Stops the camera (LED off) and starts it again; used after each punch,
+    // from the Retry button and when the page returns from the background
     function restartCamera() {
+      if (cameraStarting) return;
       if (cameraStream) {
         cameraStream.getTracks().forEach(function(t) { t.stop(); });
         cameraStream = null;
       }
       initializeCamera();
+    }
+
+    // Pause GPS while the page is hidden; on return restart GPS (picks up a
+    // permission or precise-location change made in Settings) and the camera
+    function handleVisibility() {
+      if (document.hidden) { stopLocationWatch(); return; }
+      if (navigator.geolocation) { locationDenied = false; startLocationWatch(); }
+      if (!cameraIsLive()) restartCamera();
     }
 
     // ─── Searchable dropdown ─────────────────────────────────────────────────
@@ -443,181 +616,247 @@
     }
 
     // ─── Location ────────────────────────────────────────────────────────────
-    // FIX: maximumAge was 300000 (5 min) — browser could return a cached fix
-    //      from a completely different location. Now set to 0 (always fresh).
-    // FIX: race condition removed — a single getCurrentPosition call runs first;
-    //      watchPosition only starts if initial accuracy is poor (> MAX_ACCURACY_METERS)
-    // FIX: position.timestamp checked — fixes older than 60 s are rejected
-    // FIX: watchPosition no longer runs indefinitely — stopped once good accuracy
-    //      is achieved to avoid draining the mobile battery
+    // One watchPosition runs while the page is open (paused while hidden).
+    // Every fix goes through keepIfBetter(), so a quick, coarse network fix
+    // can never replace a good GPS fix that arrived earlier — previously the
+    // submit-time fix always overwrote it and good punches were blocked.
+    // A fix's age is measured from when it ARRIVED, not position.timestamp,
+    // because phones with a wrong clock made every fix look stale.
+    var FIX_MAX_AGE_MS = 120000; // a fix older than 2 minutes is not trusted
+    var APPROX_METERS  = 1000;   // worse than this usually means "approximate location" is on
+    var SUBMIT_WAIT_MS = 30000;  // how long Submit waits for a good fix (cold GPS needs time)
+    var bestFix        = null;   // { lat, lng, acc, time }
+    var locationDenied = false;
+    var lastGeoErrorCode = null;
+    var watchStartedAt = 0;
+
     function getLocation() {
       if (!navigator.geolocation) {
-        showError("Geolocation is not supported by this browser.");
+        showError("This browser cannot share location. Please open this link in Chrome or Safari.", true);
         return;
       }
-
-      var statusEl = document.getElementById('connectionStatus');
-      statusEl.style.display = 'block';
-      statusEl.style.color = 'orange';
-      statusEl.textContent = 'Getting location...';
-
-      navigator.geolocation.getCurrentPosition(
-        function(position) {
-          if (storePosition(position)) {
-            // Good accuracy on first fix — no watch needed
-            if (position.coords.accuracy <= MAX_ACCURACY_METERS) {
-              statusEl.style.display = 'none';
-            } else {
-              // Start watch to try to improve accuracy
-              startLocationWatch();
-            }
-          } else {
-            startLocationWatch();
-          }
-        },
-        handleGeoError,
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
-      );
+      setStatus('orange', 'Getting location\u2026');
+      startLocationWatch();
+      watchPermission('geolocation', function(state) {
+        if (state === 'granted' && locationDenied) {
+          locationDenied = false;
+          clearMessages();
+          startLocationWatch();
+        }
+      });
     }
 
     function startLocationWatch() {
-      if (locationWatchId !== null) return;
+      if (locationWatchId !== null || !navigator.geolocation) return;
+      watchStartedAt = Date.now();
       locationWatchId = navigator.geolocation.watchPosition(
-        function(position) {
-          storePosition(position);
-          // FIX: stop the watch once we have good accuracy — saves battery
-          if (position.coords.accuracy <= MAX_ACCURACY_METERS && locationWatchId !== null) {
-            navigator.geolocation.clearWatch(locationWatchId);
-            locationWatchId = null;
-          }
-        },
-        function(e) { console.warn('Location watch error:', e); },
-        { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }
+        onPosition, onGeoError,
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
       );
+      // Re-check after GPS has had time to lock, so an approximate-only
+      // location is reported even if no further fixes arrive
+      setTimeout(function() { if (bestFix) updateAccuracyBadge(bestFix.acc); }, 12000);
     }
 
-    // FIX: checks position.timestamp age — rejects fixes older than 60 s
-    //      (common on Android in power-saving mode)
-    // FIX: stores accuracy in a hidden field so processForm() can validate it
-    //      previously accuracy was only used to toggle a status div
-    function storePosition(position) {
-      var ageMs = Date.now() - position.timestamp;
-      if (ageMs > 60000) {
-        console.warn('Ignoring stale GPS fix, age: ' + Math.round(ageMs / 1000) + 's');
-        return false;
+    function stopLocationWatch() {
+      if (locationWatchId !== null) {
+        navigator.geolocation.clearWatch(locationWatchId);
+        locationWatchId = null;
       }
+    }
 
-      var acc = position.coords.accuracy;
-      document.getElementById("latitude").value        = position.coords.latitude;
-      document.getElementById("longitude").value       = position.coords.longitude;
-      document.getElementById("locationAccuracy").value = acc;
+    function restartLocationWatch() {
+      stopLocationWatch();
+      startLocationWatch();
+    }
 
-      updateAccuracyBadge(acc);
-      return true;
+    function fixIsFresh(fix) { return !!fix && Date.now() - fix.time <= FIX_MAX_AGE_MS; }
+    function fixIsGood(fix)  { return fixIsFresh(fix) && fix.acc <= MAX_ACCURACY_METERS; }
+
+    function onPosition(position) {
+      lastGeoErrorCode = null;
+      var fix = {
+        lat:  position.coords.latitude,
+        lng:  position.coords.longitude,
+        acc:  position.coords.accuracy,
+        time: Date.now()
+      };
+      if (keepIfBetter(fix)) writeFix(fix);
+    }
+
+    // Take the new fix if there is no usable fix yet, if it is at least as
+    // accurate, or if it is good enough and the kept fix is over 30 s old
+    // (so someone who walked a little is recorded where they are now)
+    function keepIfBetter(fix) {
+      var cur = bestFix;
+      var take = !fixIsFresh(cur) ||
+                 fix.acc <= cur.acc ||
+                 (fix.acc <= MAX_ACCURACY_METERS && Date.now() - cur.time > 30000);
+      if (take) bestFix = fix;
+      return take;
+    }
+
+    function writeFix(fix) {
+      document.getElementById("latitude").value         = fix.lat;
+      document.getElementById("longitude").value        = fix.lng;
+      document.getElementById("locationAccuracy").value = fix.acc;
+      updateAccuracyBadge(fix.acc);
+    }
+
+    function formatDistance(m) {
+      return m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m';
     }
 
     function updateAccuracyBadge(acc) {
       var badge = document.getElementById('accuracyBadge');
-      var statusEl = document.getElementById('connectionStatus');
       badge.style.display = 'inline-block';
 
       if (acc <= 30) {
         badge.style.background = '#e8f5e8';
         badge.style.color = '#388e3c';
-        badge.textContent = 'GPS: ~' + Math.round(acc) + 'm (excellent)';
-        statusEl.style.display = 'none';
+        badge.textContent = 'GPS: ~' + formatDistance(acc) + ' (excellent)';
+        hideStatus();
       } else if (acc <= MAX_ACCURACY_METERS) {
         badge.style.background = '#fff8e1';
         badge.style.color = '#f57f17';
-        badge.textContent = 'GPS: ~' + Math.round(acc) + 'm (acceptable)';
-        statusEl.style.display = 'none';
+        badge.textContent = 'GPS: ~' + formatDistance(acc) + ' (acceptable)';
+        hideStatus();
       } else {
         badge.style.background = '#ffebee';
         badge.style.color = '#c62828';
-        badge.textContent = 'GPS: ~' + Math.round(acc) + 'm — poor signal, move outdoors';
-        statusEl.style.display = 'block';
-        statusEl.style.color = 'red';
-        statusEl.textContent = 'Poor GPS signal. Move near a window or outdoors.';
+        if (Date.now() - watchStartedAt < 10000) {
+          // Phones often send a rough fix first, before GPS locks
+          badge.textContent = 'Location: ~' + formatDistance(acc) + ' (improving\u2026)';
+          setStatus('orange', 'Getting a more accurate location\u2026');
+        } else if (acc >= APPROX_METERS) {
+          badge.textContent = 'Location: ~' + formatDistance(acc) + ' (approximate)';
+          setStatus('red', approxHelp(acc));
+        } else {
+          badge.textContent = 'GPS: ~' + formatDistance(acc) + ' (weak signal)';
+          setStatus('red', 'Weak GPS signal. Step outside or near a window and wait a few seconds.');
+        }
       }
     }
 
-    function handleGeoError(error) {
-      document.getElementById('connectionStatus').style.display = 'none';
-      var msg = "Unable to get location: ";
-      switch(error.code) {
-        case error.PERMISSION_DENIED:
-          msg += "Location access denied. Please enable location access and reload."; break;
-        case error.POSITION_UNAVAILABLE:
-          msg += "Location unavailable. Check your GPS settings."; break;
-        case error.TIMEOUT:
-          msg += "Location request timed out. Please try again."; break;
-        default: msg += "An unknown error occurred.";
+    // Shown when accuracy stays above ~1 km: the phone is almost always
+    // sharing only an approximate location, which moving outdoors cannot fix
+    function approxHelp(acc) {
+      var start = "Your phone is sharing only an approximate location (~" + formatDistance(acc) + "). ";
+      if (isIOS()) {
+        return start + "Turn on Precise Location: Settings \u2192 Privacy & Security \u2192 Location Services \u2192 Safari Websites (or Chrome) \u2192 Precise Location ON, then reload.";
       }
-      showError(msg);
+      if (isAndroid()) {
+        return start + "Turn on precise location: Settings \u2192 Apps \u2192 Chrome \u2192 Permissions \u2192 Location \u2192 \u201CUse precise location\u201D ON, then reload. Also keep Google Location Accuracy ON and Battery Saver OFF.";
+      }
+      return "This device can only estimate its location roughly (~" + formatDistance(acc) + "). Please punch from your mobile phone.";
+    }
+
+    function onGeoError(error) {
+      lastGeoErrorCode = error.code;
+      if (error.code === 1) { // PERMISSION_DENIED
+        locationDenied = true;
+        stopLocationWatch();
+        hideStatus();
+        showError(permissionHelp('Location'), true);
+        return;
+      }
+      if (!fixIsFresh(bestFix)) {
+        if (error.code === 2) setStatus('red', 'Location is unavailable. Make sure Location (GPS) is ON in your phone settings.');
+        else setStatus('orange', 'Still waiting for GPS\u2026 stay where the sky is visible.');
+      }
+      // Keep trying: some browsers stop a watch after an error
+      setTimeout(function() { if (!locationDenied && !document.hidden) restartLocationWatch(); }, 3000);
+    }
+
+    // Resolves with a good fix as soon as one is available, or null on timeout
+    function waitForGoodFix(timeoutMs, onProgress) {
+      return new Promise(function(resolve) {
+        if (fixIsGood(bestFix)) { resolve(bestFix); return; }
+        startLocationWatch();
+        var started = Date.now();
+        var timer = setInterval(function() {
+          if (fixIsGood(bestFix)) { clearInterval(timer); resolve(bestFix); return; }
+          var left = timeoutMs - (Date.now() - started);
+          if (locationDenied || left <= 0) { clearInterval(timer); resolve(null); return; }
+          onProgress(Math.ceil(left / 1000));
+        }, 500);
+      });
+    }
+
+    // The one message that matches why no good fix is available
+    function locationFailureMessage() {
+      if (!navigator.geolocation) return "This browser cannot share location. Please open this link in Chrome or Safari.";
+      if (locationDenied || lastGeoErrorCode === 1) return permissionHelp('Location');
+      if (!fixIsFresh(bestFix)) {
+        if (lastGeoErrorCode === 2) return "Couldn't get your location. Turn ON Location (GPS) in your phone settings, then try again.";
+        return "Couldn't get a GPS fix in time. Stay outdoors with a clear view of the sky for a few seconds and try again.";
+      }
+      if (bestFix.acc >= APPROX_METERS) return approxHelp(bestFix.acc);
+      return "GPS signal is weak (~" + formatDistance(bestFix.acc) + "). Step outside or near a window, wait a few seconds and try again.";
+    }
+
+    function setStatus(color, text) {
+      var s = document.getElementById('connectionStatus');
+      s.style.display = 'block';
+      s.style.color = color;
+      s.textContent = text;
+    }
+
+    function hideStatus() {
+      document.getElementById('connectionStatus').style.display = 'none';
     }
 
     // ─── Form submission ─────────────────────────────────────────────────────
-    // FIX: re-acquires a fresh GPS fix at submit time instead of using whatever
-    //      coordinates were last written to the hidden fields (possibly minutes old)
-    // FIX: accuracy is validated before submission — poor-signal submits are blocked
-    // FIX: on timeout the submit button stays disabled to prevent duplicate records
-    //      (server may still complete the write after the client times out)
+    // Name, type and camera are checked first so nobody waits for GPS only to
+    // be told to pick a name. Submit then waits up to 30 s for a good fix
+    // (showing the live accuracy) instead of one 8 s attempt.
+    // On request timeout the button stays disabled to prevent duplicate records
+    // (the server may still complete the write after the client times out).
     function processForm() {
       if (isProcessing) return false;
-      isProcessing = true;
+      clearMessages();
 
+      var name = document.getElementById("name").value;
+      if (name === "starter" || !name) { showError("Please select an employee name."); return false; }
+      if (!document.querySelector('input[name="type"]:checked')) { showError("Please choose Check-In or Check-Out."); return false; }
+      if (!cameraIsLive()) {
+        showError(cameraProblem || "The camera is not ready yet. Wait a moment, or tap Retry under the camera.", !!cameraProblem);
+        return false;
+      }
+
+      isProcessing = true;
       var submitBtn = document.getElementById('submitOut');
       var originalText = submitBtn.value;
       submitBtn.disabled = true;
       submitBtn.value = 'Getting location...';
       document.getElementById('myForm').classList.add('loading');
       document.getElementById('loadingSpinner').style.display = 'inline-block';
-      clearMessages();
 
-      // Re-acquire fresh GPS fix at submit time
-      navigator.geolocation.getCurrentPosition(
-        function(freshPos) {
-          storePosition(freshPos);
-          submitBtn.value = 'Processing...';
-          doSubmit(submitBtn, originalText);
-        },
-        function() {
-          // Fall back to cached value — warn but allow if accuracy is acceptable
-          var cachedLat = document.getElementById("latitude").value;
-          var cachedAcc = parseFloat(document.getElementById("locationAccuracy").value || 9999);
-          if (!cachedLat || cachedAcc > MAX_ACCURACY_METERS) {
-            showError("Location unavailable or too inaccurate. Please move outdoors and try again.");
-            resetSubmitBtn(submitBtn, originalText);
-            return;
-          }
-          showError("Using last known location (~" + Math.round(cachedAcc) + "m). Accuracy may be reduced.");
-          submitBtn.value = 'Processing...';
-          doSubmit(submitBtn, originalText);
-        },
-        { enableHighAccuracy: true, maximumAge: 30000, timeout: 8000 }
-      );
+      // Asking again lets "Ask every time" browsers show the prompt again
+      if (locationDenied) { locationDenied = false; startLocationWatch(); }
+
+      waitForGoodFix(SUBMIT_WAIT_MS, function(secondsLeft) {
+        submitBtn.value = fixIsFresh(bestFix)
+          ? 'Improving GPS (~' + formatDistance(bestFix.acc) + ')\u2026 ' + secondsLeft + 's'
+          : 'Getting location\u2026 ' + secondsLeft + 's';
+      }).then(function(fix) {
+        if (!fix) {
+          showError(locationFailureMessage(), true);
+          resetSubmitBtn(submitBtn, originalText);
+          return;
+        }
+        writeFix(fix);
+        submitBtn.value = 'Processing...';
+        doSubmit(submitBtn, originalText);
+      });
 
       return false;
     }
 
     function doSubmit(submitBtn, originalText) {
       try {
-        if (!takeSnapshot()) throw new Error("Failed to capture image. Please ensure camera is working.");
-
-        var name = document.getElementById("name").value;
-        var type = document.querySelector('input[name="type"]:checked');
-        var lat  = document.getElementById("latitude").value;
-        var lng  = document.getElementById("longitude").value;
-        var acc  = parseFloat(document.getElementById("locationAccuracy").value || 9999);
-
-        if (name === "starter" || !name) throw new Error("Please select an employee name.");
-        if (!type) throw new Error("Please choose Check-In or Check-Out.");
-        if (!lat || !lng) throw new Error("Location not available. Please enable location access.");
-
-        // FIX: accuracy gate — block submission if GPS signal is too poor
-        if (acc > MAX_ACCURACY_METERS) {
-          throw new Error("GPS accuracy is too low (~" + Math.round(acc) + "m). Move outdoors or near a window and try again.");
-        }
+        if (!takeSnapshot()) throw new Error(cameraProblem || "Could not take the selfie. Make sure the camera preview is showing, then try again.");
+        if (!fixIsGood(bestFix)) throw new Error(locationFailureMessage());
 
         var form = document.getElementById("myForm");
 
@@ -661,7 +900,8 @@
 
       } catch (error) {
         console.error('Form processing error:', error);
-        showError(error.message || "An error occurred. Please try again.");
+        var msg = error.message || "An error occurred. Please try again.";
+        showError(msg, msg.length > 90);
         resetSubmitBtn(submitBtn, originalText);
       }
     }
@@ -681,12 +921,14 @@
     }
 
     // ─── Messages ────────────────────────────────────────────────────────────
-    function showError(message) {
+    // sticky = stay until tapped (used for step-by-step help text)
+    function showError(message, sticky) {
       var errorDiv   = document.getElementById("error");
       var successDiv = document.getElementById("success");
       errorDiv.textContent = message;
       errorDiv.style.display = 'block';
       successDiv.style.display = 'none';
+      if (sticky) return;
       setTimeout(function() {
         if (errorDiv.textContent === message) errorDiv.style.display = 'none';
       }, 10000);
@@ -711,7 +953,8 @@
     // ─── Connection monitor ───────────────────────────────────────────────────
     function monitorConnection() {
       window.addEventListener('online', function() {
-        document.getElementById('connectionStatus').style.display = 'none';
+        hideStatus();
+        if (bestFix) updateAccuracyBadge(bestFix.acc);
       });
       window.addEventListener('offline', function() {
         var s = document.getElementById('connectionStatus');
